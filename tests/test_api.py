@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+
 from api.main import app
 from src.preprocess import FEATURES
 
@@ -20,9 +21,16 @@ def test_negative_amount_returns_422():
 
 
 def test_valid_request(monkeypatch):
-    monkeypatch.setattr("api.main.predict_transaction", lambda features: {
-        "fraud_probability": 0.7, "is_flagged": True, "threshold": 0.5,
-        "risk_level": "high", "model_name": "test"})
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        lambda features: {
+            "fraud_probability": 0.7,
+            "is_flagged": True,
+            "threshold": 0.5,
+            "risk_level": "high",
+            "model_name": "test",
+        },
+    )
     response = client.post("/predict", json={f: 0.0 for f in FEATURES})
     assert response.status_code == 200
     assert response.json()["is_flagged"] is True

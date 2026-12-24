@@ -1,10 +1,15 @@
 """HTTP interface to the saved fraud model."""
+
 from fastapi import FastAPI, HTTPException
-from api.schemas import Transaction, PredictionResponse
+
+from api.schemas import PredictionResponse, Transaction
 from src.predict import predict_transaction
 
-app = FastAPI(title="AI Payment Fraud Guardian", version="1.0.0",
-              description="Educational fraud risk scoring; not for live payment decisions.")
+app = FastAPI(
+    title="AI Payment Fraud Guardian",
+    version="1.0.0",
+    description="Educational fraud risk scoring; not for live payment decisions.",
+)
 
 
 @app.get("/health")

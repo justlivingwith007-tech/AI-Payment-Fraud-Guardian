@@ -1,5 +1,7 @@
 """Data loading and leakage-safe preprocessing helpers."""
+
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
@@ -34,6 +36,10 @@ def split_dataset(df, test_size=0.20, validation_size=0.20, random_state=42):
         X, y, test_size=test_size, random_state=random_state, stratify=y
     )
     X_train, X_val, y_train, y_val = train_test_split(
-        X_dev, y_dev, test_size=validation_size, random_state=random_state, stratify=y_dev
+        X_dev,
+        y_dev,
+        test_size=validation_size,
+        random_state=random_state,
+        stratify=y_dev,
     )
     return X_train, X_val, X_test, y_train, y_val, y_test

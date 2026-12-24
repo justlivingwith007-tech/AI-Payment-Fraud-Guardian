@@ -3,10 +3,12 @@
 Usage (from project root): python -m src.visualize
 No model retraining and no test-set threshold tuning.
 """
+
 import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")  # Save PNG files without opening a chart window.
 import matplotlib.pyplot as plt
 import numpy as np
@@ -19,10 +21,15 @@ OUTPUT_DIR = ROOT / "reports" / "figures"
 def annotate_bars(ax, bars, suffix="%"):
     for bar in bars:
         value = bar.get_height()
-        ax.annotate(f"{value:.2f}{suffix}",
-                    (bar.get_x() + bar.get_width() / 2, value),
-                    xytext=(0, 5), textcoords="offset points",
-                    ha="center", va="bottom", fontsize=10)
+        ax.annotate(
+            f"{value:.2f}{suffix}",
+            (bar.get_x() + bar.get_width() / 2, value),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=10,
+        )
 
 
 def make_charts():
@@ -44,9 +51,16 @@ def make_charts():
     ax.set_title("Fraud detection — test confusion matrix", pad=14)
     for r in range(2):
         for c in range(2):
-            ax.text(c, r, f"{matrix[r, c]:,}", ha="center", va="center",
-                    fontsize=15, fontweight="bold",
-                    color="white" if matrix[r, c] > matrix.max() / 2 else "black")
+            ax.text(
+                c,
+                r,
+                f"{matrix[r, c]:,}",
+                ha="center",
+                va="center",
+                fontsize=15,
+                fontweight="bold",
+                color="white" if matrix[r, c] > matrix.max() / 2 else "black",
+            )
     fig.tight_layout()
     fig.savefig(OUTPUT_DIR / "01_confusion_matrix.png", dpi=180, bbox_inches="tight")
     plt.close(fig)

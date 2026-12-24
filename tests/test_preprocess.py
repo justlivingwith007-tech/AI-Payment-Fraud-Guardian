@@ -1,4 +1,5 @@
 import pandas as pd
+
 from src.preprocess import FEATURES, load_dataset, split_dataset
 
 
@@ -23,5 +24,6 @@ def test_invalid_class_rejected(tmp_path):
     file = tmp_path / "invalid.csv"
     df.to_csv(file, index=False)
     import pytest
+
     with pytest.raises(ValueError):
         load_dataset(file)

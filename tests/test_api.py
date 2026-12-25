@@ -34,3 +34,62 @@ def test_valid_request(monkeypatch):
     response = client.post("/predict", json={f: 0.0 for f in FEATURES})
     assert response.status_code == 200
     assert response.json()["is_flagged"] is True
+
+
+def test_ready_with_valid_model(monkeypatch):
+    """A valid model should return HTTP 200."""
+
+    class DummyPipeline:
+        def predict_proba(self, data):
+            return [[0.8, 0.2]]
+
+    artifact = {
+        "pipeline": DummyPipeline(),
+        "features": FEATURES,
+        "threshold": 0.5,
+        "model_name": "test_random_forest",
+    }
+
+    monkeypatch.setattr(
+        "api.main.load_model",
+        lambda: artifact,
+    )
+
+    response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ready",
+        "model_name": "test_random_forest",
+    }
+
+
+def test_ready_with_missing_model(monkeypatch):
+    """A missing model should return HTTP 503."""
+
+    def missing_model():
+        raise FileNotFoundError("internal/model/path")
+
+    monkeypatch.setattr(
+        "api.main.load_model",
+        missing_model,
+    )
+
+    response = client.get("/ready")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Fraud model is not ready"
+    assert "internal/model/path" not in response.text
+
+
+def test_ready_with_invalid_artifact(monkeypatch):
+    """An invalid model artifact should return HTTP 503."""
+
+    monkeypatch.setattr(
+        "api.main.load_model",
+        lambda: {"model_name": "broken_model"},
+    )
+
+    response = client.get("/ready")
+
+    assert response.status_code == 503

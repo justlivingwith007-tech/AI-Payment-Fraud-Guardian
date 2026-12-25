@@ -1,5 +1,7 @@
 """Streamlit demonstration UI; accepts CSV rows with anonymised features."""
 
+import os
+
 import pandas as pd
 import requests
 import streamlit as st
@@ -23,7 +25,11 @@ st.info(
 
 
 # 2. API configuration
-api_url = st.text_input("FastAPI base URL", "http://127.0.0.1:8000")
+
+api_url = st.text_input(
+    "FastAPI base URL",
+    os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
+)
 
 
 # 3. CSV file upload

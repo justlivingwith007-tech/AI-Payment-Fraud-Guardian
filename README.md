@@ -1,448 +1,311 @@
-# 🛡️ AI Payment Fraud Guardian
+# AI Payment Fraud Guardian
 
-### End-to-End Machine Learning Fraud Detection System
+**End-to-end machine learning fraud detection | FastAPI | Streamlit | Docker | GitHub Actions**
 
-An educational, end-to-end machine learning application that identifies potentially fraudulent credit card transactions using **Random Forest, Scikit-learn, FastAPI, Streamlit and Pytest**.
+An educational machine learning application for scoring credit-card transactions using a **Random Forest classifier**. It covers data preparation, model comparison, threshold selection, model evaluation, API-based inference and an interactive CSV dashboard. The engineering workflow includes automated tests, code-quality checks, a reproducible Docker Compose setup and GitHub Actions continuous integration (CI).
 
-The project demonstrates a complete machine learning workflow, including data preprocessing, model comparison, threshold optimisation, REST API development, dashboard integration, model evaluation and automated testing.
+> **Educational and portfolio demonstration only.** This is **not a production payment-fraud decision system** and must not be used to approve, reject or block real transactions.
 
-**Project type:** Machine Learning / AI Engineering Portfolio Project  
-**Language:** Python 3.11  
-**Status:** Completed educational prototype  
-**Purpose:** Demonstration and research only — not suitable for live payment decisions.
+**Python:** 3.11 | **Model:** scikit-learn Random Forest | **API:** FastAPI | **UI:** Streamlit
 
----
+## At a glance
 
-## 🚀 Key Project Highlights
+| Area | Result / implementation |
+| --- | --- |
+| Validation PR-AUC | **0.8646** (selected Random Forest) |
+| Held-out test PR-AUC | **0.7711** |
+| Held-out test ROC-AUC | **0.9609** |
+| Held-out test precision / recall | **0.8816 / 0.7053** |
+| Held-out test F1-score | **0.7836** |
+| Selected classification threshold | **0.624495** (62.45%) |
+| Automated tests | **14 passing** (latest locally verified run) |
+| API endpoints | `GET /health`, `GET /ready`, `POST /predict` |
+| Containers | FastAPI and Streamlit orchestrated with Docker Compose |
+| CI | GitHub Actions: install, Ruff, Pytest, Compose validation and Docker build |
 
-- Developed an end-to-end fraud classification pipeline using Scikit-learn.
-- Compared Logistic Regression and Random Forest using validation PR-AUC.
-- Selected Random Forest with a **validation PR-AUC of 0.8646**.
-- Achieved a **test PR-AUC of 0.7711** and **test F1-score of 0.7836**.
-- Implemented a FastAPI backend with prediction and health-check endpoints.
-- Built an interactive Streamlit dashboard for CSV-based transaction analysis.
-- Implemented automated tests covering API validation, prediction logic and preprocessing.
-- Successfully executed **8 automated tests using Pytest**.
+The model-performance numbers come from the project's historical held-out evaluation. They do not establish prospective, live-data or general-population performance.
 
-## 📸 Application Screenshots
+## Try the application with Docker
 
-### 1. Streamlit Fraud Prediction Dashboard
+**Requirements:** Git, Docker Desktop with Linux containers and Docker Compose. To train a model locally, also install Python 3.11 and obtain the dataset described below.
 
-The Streamlit dashboard allows users to upload transaction CSV files, select individual transactions and view model-generated fraud risk predictions.
+**1. Clone the repository.** The engineering enhancements are on `feat/phase1-engineering` until that branch is merged into `main`.
 
-![Streamlit Dashboard](reports/screenshots/dashboard_prediction.png)
-
-### 2. FastAPI Documentation
-
-The FastAPI backend exposes REST endpoints for health checking and transaction risk prediction.
-
-![FastAPI Documentation](reports/screenshots/fastapi_docs.png)
-
-### 3. Fraud Detection API Response
-
-Example of a successful API prediction for a transaction flagged as high risk.
-
-- HTTP status: `200 OK`
-- Fraud probability: `0.724327` (72.43%)
-- Classification threshold: `0.624495` (62.45%)
-- Fraud flag: `true`
-- Risk level: `high`
-- Model: `random_forest`
-
-![API Prediction](reports/screenshots/api_prediction.png)
-
-### 4. Automated Testing
-
-The project uses Pytest to validate the backend, prediction logic and data preprocessing.
-
-**Verified test result: 8 passed, 1 warning**
-
-![Pytest Results](reports/screenshots/pytest_results.png)
-
----
-
-## 📊 Model Performance
-
-The selected Random Forest classifier was evaluated on a separate held-out test dataset.
-
-### Evaluation Metrics
-
-| Metric | Test Result |
-|---|---:|
-| PR-AUC | 0.7711 |
-| ROC-AUC | 0.9609 |
-| Precision | 0.8816 |
-| Recall | 0.7053 |
-| F1-score | 0.7836 |
-| Classification Threshold | 0.6245 |
-
-### Confusion Matrix
-
-| Actual / Predicted | Legitimate | Fraud |
-|---|---:|---:|
-| Legitimate | 56,642 | 9 |
-| Fraud | 28 | 67 |
-
-### Key Findings
-
-- Correctly identified **67 fraudulent transactions**.
-- Missed **28 fraudulent transactions**.
-- Incorrectly flagged **9 legitimate transactions**.
-- Correctly identified **56,642 legitimate transactions**.
-- Achieved **88.16% precision** and **70.53% recall** for the fraud class.
-
-These results demonstrate the model's performance on the historical held-out test set. They do not establish its performance on live transactions.
-
----
-
-## 🧠 Model Selection — Why Random Forest?
-
-Two machine learning algorithms were compared during model development:
-
-1. Logistic Regression — class-weighted baseline
-2. Random Forest Classifier
-
-### Validation Performance
-
-| Model | Validation PR-AUC |
-|---|---:|
-| Logistic Regression | 0.8139 |
-| **Random Forest** | **0.8646** |
-
-### Why Random Forest Was Selected
-
-Random Forest achieved the higher validation PR-AUC in this experiment.
-
-**PR-AUC (Precision-Recall Area Under the Curve)** was used for model comparison because fraudulent transactions represent a very small proportion of the dataset.
-
-Random Forest was selected because:
-
-- It achieved better validation PR-AUC than the Logistic Regression baseline.
-- It can model nonlinear relationships between transaction features.
-- It can capture interactions between features without requiring them to be specified manually.
-- Its performance made it the preferred candidate for the final educational system.
-
-This result is specific to the evaluated dataset and training configuration. It does not imply that Random Forest is universally superior.
-
-### Classification Threshold Optimisation
-
-Instead of using the default classification threshold of `0.5`, the project selects a threshold using validation F1-score.
-
-**Selected threshold: 0.624495 (62.45%)**
-
-Transactions with predicted fraud probabilities meeting the decision threshold are flagged for review.
-
-The held-out test dataset was not used for model selection or threshold optimisation.
-
----
-
-## 🏗️ System Architecture
-
-The application separates model development, prediction logic, the backend API and the user interface.
-
-```mermaid
-flowchart TD
-    A["Credit Card Dataset"] --> B["Data Preprocessing"]
-    B --> C["Model Training and Comparison"]
-    C --> D["Saved Random Forest Model"]
-    D --> E["Prediction Logic"]
-    E --> F["FastAPI Backend"]
-    G["Streamlit Dashboard"] --> F
-    F --> G
-    C --> H["Model Evaluation"]
-    F --> I["Automated API Tests"]
-```
-
-### Core Components
-
-| Component | Responsibility |
-|---|---|
-| `src/preprocess.py` | Data preparation and train/test splitting |
-| `src/train.py` | Model training, comparison and selection |
-| `src/evaluate.py` | Held-out test evaluation |
-| `src/predict.py` | Transaction prediction logic |
-| `api/schemas.py` | Request and response validation |
-| `api/main.py` | FastAPI REST endpoints |
-| `dashboard/app.py` | Streamlit interface |
-| `tests/` | Automated tests |
-
-The preprocessing pipeline uses median imputation and scaling where appropriate. Preprocessing is fitted using training data to reduce data leakage.
-
----
-
-## 🗂️ Dataset
-
-This project uses the **Credit Card Fraud Detection** dataset, associated with the Machine Learning Group at Université Libre de Bruxelles (ULB) and Worldline.
-
-**Dataset source:** [Kaggle — Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-
-| Property | Value |
-|---|---|
-| Total transactions | 284,807 |
-| Fraudulent transactions | 492 |
-| Legitimate transactions | 284,315 |
-| Features | Time, V1–V28, Amount |
-| Target variable | Class |
-| Classification type | Binary |
-| Class 0 | Legitimate |
-| Class 1 | Fraudulent |
-
-The dataset is severely imbalanced, with fraudulent transactions representing approximately 0.173% of all records.
-
-### Download Instructions
-
-The dataset is not included in this GitHub repository because the CSV file exceeds GitHub's normal file-size limit.
-
-1. Download the dataset from the Kaggle link above.
-2. Extract the downloaded ZIP archive.
-3. Copy `creditcard.csv` into the `data/` directory.
-4. Follow the installation and training instructions below.
-
-Additional dataset information is available in `data/README.md`.
-
----
-
-## 🛠️ Technologies Used
-
-| Category | Technologies |
-|---|---|
-| Programming | Python 3.11 |
-| Machine Learning | Scikit-learn |
-| Data Processing | Pandas, NumPy |
-| Model Persistence | Joblib |
-| Backend API | FastAPI, Uvicorn |
-| Frontend Dashboard | Streamlit |
-| Testing | Pytest |
-| Model Evaluation | PR-AUC, ROC-AUC, Precision, Recall, F1-score |
-
----
-
-## ⚙️ Installation and Setup
-
-### Step 1 — Clone the Repository
-
-```bash
+```powershell
 git clone https://github.com/justlivingwith007-tech/AI-Payment-Fraud-Guardian.git
 cd AI-Payment-Fraud-Guardian
+git switch feat/phase1-engineering
 ```
 
-### Step 2 — Create a Virtual Environment
-
-Python 3.11 is recommended.
-
-```powershell
-python -m venv .venv
-```
-
-### Step 3 — Install Dependencies
-
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-**macOS / Linux**
-
-```bash
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-### Step 4 — Prepare the Dataset
-
-Ensure the following file exists:
-
-```text
-data/creditcard.csv
-```
-
-### Step 5 — Train the Model
-
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\python.exe -m src.train
-```
-
-The training process compares Logistic Regression and Random Forest and saves the selected model.
-
-The trained model is saved to:
+**2. Provide a trusted trained model.** Docker Compose mounts the local `models/` folder into the API container, read-only. Make sure this file exists before starting:
 
 ```text
 models/fraud_model.joblib
 ```
 
-### Step 6 — Evaluate the Model
+The model file is **not bundled in the Docker image or included in Git**. To generate it yourself, follow [Training and evaluation](#training-and-evaluation). Load Joblib artifacts only from trusted sources.
+
+**3. Build and start the services.**
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.evaluate
+docker compose up --build -d
+docker compose ps
 ```
 
-The evaluation script reports PR-AUC, ROC-AUC, precision, recall, F1-score, the confusion matrix and the selected threshold.
+**4. Open the application.**
 
-Validation and test metrics are stored in `models/metrics.json`.
+| Service | URL |
+| --- | --- |
+| Streamlit dashboard | http://localhost:8501 |
+| FastAPI interactive documentation | http://localhost:8000/docs |
+| Liveness check | http://localhost:8000/health |
+| Model readiness check | http://localhost:8000/ready |
 
----
+In Docker, Streamlit connects to the API using `API_BASE_URL=http://api:8000`, the internal Compose service address. When running Streamlit directly on your computer, the default is `http://127.0.0.1:8000`.
 
-## 🌐 Running the Application
+**5. Upload a CSV.** The dashboard accepts one or more rows containing the 30 numerical input columns `Time`, `V1`-`V28` and `Amount`. The `Class` label is **not** sent to the API. Select a row and click **Predict fraud risk**.
 
-The system uses two separate processes: the FastAPI backend and the Streamlit dashboard.
-
-Both commands below assume that you are running them from the repository root.
-
-### Terminal 1 — Start FastAPI
+To create a synthetic file for an **integration smoke test** (not a realistic fraud example), after installing local Python dependencies:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload
+python -c "import pandas as pd; from src.preprocess import FEATURES; row = {f: 0.0 for f in FEATURES}; row['Amount'] = 100.0; pd.DataFrame([row]).to_csv('data/docker_smoke_test.csv', index=False); print('Created data/docker_smoke_test.csv')"
 ```
 
-API documentation:
+Upload `data/docker_smoke_test.csv` through the browser. Synthetic inputs can verify the software path, **not** predictive accuracy or real-world transaction safety.
 
-http://127.0.0.1:8000/docs
-
-### Terminal 2 — Start Streamlit
+**6. Inspect logs or stop the application.**
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+docker compose logs --tail=50
+docker compose down
 ```
 
-Dashboard:
+### Readiness and error handling
 
-http://localhost:8501
+- `GET /health` is a liveness check: it indicates that the API service is running.
+- `GET /ready` checks whether the inference model and required metadata are available and valid; it returns `503` when the model is unavailable or invalid.
+- `POST /predict` scores one transaction; invalid inputs are rejected with `422`, and an unavailable model is reported with `503`.
+- Prediction responses include `fraud_probability`, `is_flagged`, `threshold`, `risk_level` and `model_name`.
 
-### Using the Dashboard
+See `/docs` for the current request schema and interactive examples.
 
-1. Open the Streamlit dashboard.
-2. Upload a transaction CSV file.
-3. Select a transaction using its row index.
-4. Click **Predict fraud risk**.
-5. Review the fraud probability, model threshold, risk flag and API response.
+## Architecture
 
-The dashboard accepts CSV data containing `Time`, `V1` through `V28`, and `Amount`. The historical `Class` label is optional and is not passed to the API as a prediction feature.
-
----
-
-## 🔌 REST API
-
-The FastAPI backend exposes two primary endpoints.
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | API health check |
-| POST | `/predict` | Fraud risk prediction |
-
-### Example API Response
-
-```json
-{
-  "fraud_probability": 0.724327,
-  "is_flagged": true,
-  "threshold": 0.624495,
-  "risk_level": "high",
-  "model_name": "random_forest"
-}
+```mermaid
+flowchart LR
+    A["Credit-card dataset"] --> B["Preprocessing"]
+    B --> C["Model training and selection"]
+    C --> D["Saved model artifact"]
+    C --> E["Held-out evaluation"]
+    D --> F["Prediction logic"]
+    F --> G["FastAPI /predict"]
+    H["Streamlit CSV dashboard"] <-->|HTTP| G
+    I["/health and /ready"] --- G
+    J["Pytest + Ruff"] --> K["GitHub Actions CI"]
+    L["Docker Compose"] --> G
+    L --> H
 ```
 
-The prediction endpoint requires the 30 numeric transaction features: `Time`, `V1`–`V28`, and `Amount`.
+The API and dashboard run as separate containers in Docker Compose. The API uses the local trained artifact mounted at `models/`; the dashboard sends requests over the Compose network. Tests check preprocessing, prediction behavior, API validation and integration scenarios.
 
-- Valid prediction requests return a model-generated response.
-- Invalid requests return HTTP `422`.
-- Missing model artifacts return HTTP `503`.
+### Project structure
 
-The response is intended for educational risk scoring, not automated approval or blocking of payments.
+| Path | Responsibility |
+| --- | --- |
+| `src/preprocess.py` | Prepare features and dataset splits |
+| `src/train.py` | Train, compare and select classifiers |
+| `src/evaluate.py` | Evaluate the selected model on held-out data |
+| `src/predict.py` | Load the trusted model and score transaction features |
+| `api/schemas.py` | Request and response schemas |
+| `api/main.py` | FastAPI routes and model readiness |
+| `dashboard/app.py` | Streamlit CSV upload and prediction interface |
+| `tests/` | Unit, API and integration tests |
+| `requirements.lock` | Pinned application dependency set |
+| `requirements-dev.txt` | Additional development dependencies |
+| `pyproject.toml` | Ruff configuration |
+| `Dockerfile` | Python-based application image |
+| `compose.yaml` | API and dashboard services, read-only model mount and health check |
+| `.github/workflows/ci.yml` | Continuous integration workflow |
+| `data/README.md` | Dataset notes and guidance |
 
----
+## Local development (without Docker)
 
-## 🧪 Automated Testing
+**1. Create a Python 3.11 virtual environment.**
 
-The project includes automated tests for:
-
-- API health endpoint.
-- Missing prediction features.
-- Invalid negative transaction amounts.
-- Valid prediction requests.
-- Prediction and risk-flagging logic.
-- Data preprocessing and split integrity.
-
-### Run Tests
-
-Open a separate terminal in the project root.
+Windows PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -v
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.lock
+python -m pip install -r requirements-dev.txt
 ```
 
-**Verified result:**
+macOS / Linux:
 
-```text
-8 passed, 1 warning in 2.99s
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock
+python -m pip install -r requirements-dev.txt
 ```
 
-The observed warning relates to the `httpx`/Starlette testing interface and does not indicate a failed test.
+**2. Prepare a model.** Place the trusted `fraud_model.joblib` at `models/fraud_model.joblib`, or train your own using the instructions below.
+
+**3. Run the API and dashboard in separate terminals.** Activate the virtual environment in each terminal.
+
+Terminal 1:
+
+```powershell
+python -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Terminal 2:
+
+```powershell
+python -m streamlit run dashboard/app.py
+```
+
+Open http://localhost:8501 and http://localhost:8000/docs. Use `http://127.0.0.1:8000` as the dashboard's API base URL for a **local, non-Docker** run.
+
+## Dataset
+
+The project uses the [Credit Card Fraud Detection dataset on Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), associated with the Machine Learning Group at Universite Libre de Bruxelles (ULB) and Worldline.
+
+| Property | Value |
+| --- | --- |
+| Total transactions | 284,807 |
+| Fraudulent transactions | 492 |
+| Legitimate transactions | 284,315 |
+| Fraud proportion | Approximately 0.173% |
+| Input features | `Time`, `V1`-`V28`, `Amount` |
+| Target | `Class` (`0` legitimate, `1` fraudulent) |
+
+**Download:** Obtain the dataset from Kaggle, extract it and save the CSV as `data/creditcard.csv`. The full dataset is not committed to the repository. See `data/README.md` for additional context.
+
+The `V1`-`V28` fields are anonymised PCA-derived features. Ordinary payment-card details cannot be converted directly into these fields for valid inference.
+
+## Training and evaluation
+
+With the dataset at `data/creditcard.csv` and local dependencies installed:
+
+```powershell
+python -m src.train
+python -m src.evaluate
+```
+
+Training compares a **class-weighted Logistic Regression baseline** with **Random Forest**. The model-selection metric is validation PR-AUC, appropriate to examine in this highly imbalanced classification setting. The decision threshold is selected using validation F1-score, not the held-out test set.
+
+| Candidate | Validation PR-AUC |
+| --- | ---: |
+| Logistic Regression | 0.8139 |
+| **Random Forest (selected)** | **0.8646** |
+
+The selected model is saved to `models/fraud_model.joblib`. Evaluation output is documented in `models/metrics.json` when generated by the evaluation workflow.
+
+### Held-out test results
+
+| Metric | Result |
+| --- | ---: |
+| PR-AUC | 0.7711 |
+| ROC-AUC | 0.9609 |
+| Precision | 0.8816 |
+| Recall | 0.7053 |
+| F1-score | 0.7836 |
+| Decision threshold | 0.624495 |
+
+**Confusion matrix:**
+
+| Actual / predicted | Legitimate | Fraud |
+| --- | ---: | ---: |
+| Legitimate | 56,642 | 9 |
+| Fraud | 28 | 67 |
+
+The model correctly identified **67** fraud cases and missed **28** on the historical held-out test split. It flagged **9** legitimate transactions. These results depend on the original dataset, splitting procedure and model configuration; they do not guarantee performance on future transactions.
+
+## Tests and code quality
+
+Run these checks in the repository root with the virtual environment activated:
+
+```powershell
+python -m pytest -q
+python -m ruff check .
+python -m ruff format --check .
+docker compose config -q
+```
+
+**Latest verified local checks:** `14 passed`, Ruff lint clean, all 16 Python files formatted, and Docker Compose configuration valid.
+
+The 14-test suite includes API behavior, model readiness, prediction validation, preprocessing and HTTP-level integration/failure cases. Tests use controlled fixtures and do not require committing a trained model to the repository.
+
+### GitHub Actions CI
+
+The workflow in `.github/workflows/ci.yml` runs on pushes and pull requests and can also be started manually. Its Linux runner:
+
+1. Checks out the repository and sets up Python 3.11.
+2. Installs Python dependencies and checks their consistency.
+3. Runs Ruff lint and format checks.
+4. Runs the Pytest suite.
+5. Validates Docker Compose configuration.
+6. Builds the Docker image.
+
+The initial CI run on `feat/phase1-engineering` passed. **CI does not deploy the system to a cloud service or validate live fraud-detection quality.**
+
+[View GitHub Actions](https://github.com/justlivingwith007-tech/AI-Payment-Fraud-Guardian/actions)
+
+## Screenshots
+
+### Streamlit fraud-scoring interface
+
+Upload a CSV, select a transaction and inspect the returned probability and flag.
+
+![Streamlit dashboard](reports/screenshots/dashboard_prediction.png)
+
+### Interactive FastAPI documentation
+
+![FastAPI documentation](reports/screenshots/fastapi_docs.png)
+
+### Example API result for a flagged transaction
+
+The earlier captured demonstration shows a predicted fraud probability of `0.724327`, compared against the `0.624495` threshold, resulting in `is_flagged: true` and `risk_level: high`.
+
+![Fraud prediction API response](reports/screenshots/api_prediction.png)
+
+### Earlier Pytest screenshot
+
+The existing screenshot predates the Phase 1 improvements and shows the former eight-test suite. The current locally and CI-verified suite contains **14 tests**; this screenshot should be replaced when a current capture is available.
+
+![Historical Pytest result](reports/screenshots/pytest_results.png)
+
+## Limitations and responsible use
+
+- **Not ready for real payment decisions:** No claim is made that the application satisfies financial-services reliability, security, privacy or regulatory requirements.
+- **Historical benchmark:** A stratified random split does not establish performance on future, changing or temporally separated payments. Time-ordered and out-of-distribution evaluation would be useful next steps.
+- **Severe class imbalance:** False positives and false negatives can be costly; the decision threshold reflects the evaluated data and objective.
+- **Probability calibration:** Model output probabilities have not been demonstrated to be calibrated.
+- **Anonymised features:** The dataset's PCA-derived inputs do not represent an interface for raw payment-card information.
+- **Operational gaps:** Authentication, access controls, observability, secure secret management, deployment hardening and monitoring would be needed for an operational system.
+- **Artifact safety:** Joblib uses Python object deserialisation; do not load untrusted model artifacts.
+- **Human oversight:** Fraud review systems require human and organisational controls, not autonomous blocking based on this demonstration.
+
+There is no integration with PayPal, a bank or a live payment gateway.
+
+## Roadmap
+
+**Implemented in Phase 1:** Dependency locking, Ruff, expanded automated tests, API readiness checks, Docker Compose and GitHub Actions CI.
+
+**Potential next steps:** Time-ordered model evaluation, probability calibration, explainability, stronger model/input monitoring, secure API access, and an appropriately governed cloud deployment.
+
+## Suggested reading order
+
+For readers exploring the codebase: `data/README.md` -> `src/preprocess.py` -> `src/train.py` -> `src/evaluate.py` -> `src/predict.py` -> `api/schemas.py` -> `api/main.py` -> `dashboard/app.py` -> `tests/` -> `compose.yaml` -> `.github/workflows/ci.yml`.
+
+## About the developer
+
+**Aswin Balasubramanian** — MSc Artificial Intelligence student at the University of Leicester, United Kingdom. Interested in applied AI/ML engineering and building reliable systems around trained models. Seeking UK AI/ML internships and industrial placements in 2027.
+
+[GitHub](https://github.com/justlivingwith007-tech) | [LinkedIn](https://www.linkedin.com/in/aswin-balasubramanian-10b1aa321/)
 
 ---
 
-## ⚠️ Limitations and Ethical Considerations
-
-This project is designed for education, experimentation and portfolio demonstration.
-
-- **Not production-ready:** The system must not be used to approve, reject or block real financial transactions.
-- **Historical data:** A stratified random split does not establish future performance. Time-ordered evaluation would provide a stronger assessment.
-- **Class imbalance:** Fraudulent transactions are rare, making precision and recall important.
-- **Anonymised features:** The V1–V28 variables are anonymised PCA components. Ordinary card information cannot be entered to produce a meaningful prediction.
-- **Probability calibration:** Model probabilities are not guaranteed to be calibrated.
-- **False positives and false negatives:** Some legitimate transactions may be flagged, and some fraudulent transactions may be missed.
-- **Human oversight:** Real financial systems would require monitoring, governance, appropriate review processes and additional safeguards.
-- **Model security:** Never load Joblib model files from untrusted sources.
-
-This project does not integrate with PayPal or any live payment processing service.
-
----
-
-## 📚 Suggested Code Reading Order
-
-For readers interested in understanding the implementation:
-
-1. `data/README.md` — Dataset details.
-2. `src/preprocess.py` — Data preparation.
-3. `src/train.py` — Training and model selection.
-4. `src/evaluate.py` — Performance evaluation.
-5. `src/predict.py` — Prediction logic.
-6. `api/schemas.py` — Input and output validation.
-7. `api/main.py` — FastAPI backend.
-8. `dashboard/app.py` — Streamlit interface.
-9. `tests/` — Automated testing.
-
----
-
-## 🔮 Future Improvements
-
-Planned areas for further development include:
-
-- Docker containerisation.
-- GitHub Actions continuous integration.
-- Time-ordered model evaluation.
-- Model probability calibration.
-- Additional feature analysis and model explainability.
-- Deployment to a suitable cloud environment.
-- More robust monitoring and error handling.
-
-These are future enhancements, not currently implemented features.
-
----
-
-## 👨‍💻 About the Developer
-
-**Aswin Balasubramanian**
-
-MSc Artificial Intelligence student at the **University of Leicester, United Kingdom**.
-
-Interested in AI engineering, machine learning systems and building practical applications that connect predictive models with software engineering.
-
-Currently seeking **2027 UK AI/ML internships and industrial placements**.
-
-**[GitHub](https://github.com/justlivingwith007-tech)** | **[LinkedIn](https://www.linkedin.com/in/aswin-balasubramanian-10b1aa321/)**
-
----
-
-*Built as an educational project to strengthen practical machine learning, backend development and software testing skills.*
+*An educational portfolio project demonstrating machine learning, backend engineering, testing and reproducible application delivery.*

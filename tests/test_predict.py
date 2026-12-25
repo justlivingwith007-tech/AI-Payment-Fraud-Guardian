@@ -1,6 +1,7 @@
 import pytest
-from src.preprocess import FEATURES
+
 from src.predict import predict_transaction
+from src.preprocess import FEATURES
 
 
 class FakeModel:

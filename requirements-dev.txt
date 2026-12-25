@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Development and testing tools
+ruff
+httpx2

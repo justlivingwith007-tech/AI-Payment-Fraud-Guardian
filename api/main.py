@@ -73,8 +73,12 @@ def predict(transaction: Transaction):
             detail="Fraud model is unavailable",
         ) from exc
 
-    except ValueError as exc:
+    except Exception as exc:
+        logger.error(
+            "Unexpected prediction failure: %s",
+            type(exc).__name__,
+        )
         raise HTTPException(
-            status_code=422,
-            detail=str(exc),
+            status_code=500,
+            detail="Prediction could not be completed",
         ) from exc

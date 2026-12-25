@@ -93,3 +93,50 @@ def test_ready_with_invalid_artifact(monkeypatch):
     response = client.get("/ready")
 
     assert response.status_code == 503
+
+
+def test_unexpected_prediction_failure(monkeypatch, caplog):
+    """Unexpected model failures must return a safe error."""
+
+    secret = "PRIVATE_TRANSACTION_REFERENCE_XYZ"
+
+    def failing_prediction(features):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        failing_prediction,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Prediction could not be completed"
+
+    assert secret not in response.text
+    assert secret not in caplog.text
+    assert "RuntimeError" in caplog.text
+
+
+def test_prediction_value_error_does_not_leak_details(monkeypatch, caplog):
+    secret = "PRIVATE_INTERNAL_MODEL_INFORMATION"
+
+    def failing_prediction(features):
+        raise ValueError(secret)
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        failing_prediction,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == ("Prediction could not be completed")
+    assert secret not in response.text
+    assert secret not in caplog.text
+    assert "ValueError" in caplog.text

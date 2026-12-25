@@ -1,3 +1,6 @@
+import json
+import logging
+
 from fastapi.testclient import TestClient
 
 from api.main import app
@@ -140,3 +143,56 @@ def test_prediction_value_error_does_not_leak_details(monkeypatch, caplog):
     assert secret not in response.text
     assert secret not in caplog.text
     assert "ValueError" in caplog.text
+
+
+def test_request_has_id_and_structured_log(caplog):
+    with caplog.at_level(logging.INFO, logger="api.main"):
+        response = client.get("/health")
+
+    assert response.status_code == 200
+
+    request_id = response.headers["X-Request-ID"]
+    assert len(request_id) == 32
+
+    events = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "api.main" and record.getMessage().startswith("{")
+    ]
+
+    assert events, "Expected a structured request log"
+
+    event = events[-1]
+
+    assert event["event"] == "http_request_completed"
+    assert event["request_id"] == request_id
+    assert event["method"] == "GET"
+    assert event["path"] == "/health"
+    assert event["status_code"] == 200
+    assert event["duration_ms"] >= 0
+
+
+def test_request_logging_does_not_expose_sensitive_data(caplog):
+    secret_body = "PRIVATE_PAYMENT_INFORMATION_123"
+    secret_query = "PRIVATE_QUERY_TOKEN_456"
+
+    with caplog.at_level(logging.INFO, logger="api.main"):
+        response = client.post(
+            f"/predict?token={secret_query}",
+            json={"Amount": secret_body},
+        )
+
+    assert response.status_code == 422
+
+    assert secret_body not in caplog.text
+    assert secret_query not in caplog.text
+
+    events = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "api.main" and record.getMessage().startswith("{")
+    ]
+
+    assert events
+    assert events[-1]["status_code"] == 422
+    assert events[-1]["path"] == "/predict"

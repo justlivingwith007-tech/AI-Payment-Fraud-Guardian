@@ -1,9 +1,12 @@
 """HTTP interface to the saved fraud model."""
 
+import json
 import logging
 import math
+from time import perf_counter
+from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
 from api.schemas import PredictionResponse, Transaction
 from src.predict import load_model, predict_transaction
@@ -16,6 +19,41 @@ app = FastAPI(
     version="1.0.0",
     description="Educational fraud risk scoring; not for live payment decisions.",
 )
+
+
+@app.middleware("http")
+async def log_http_requests(request: Request, call_next):
+    request_id = uuid4().hex
+    start_time = perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+
+        status_code = response.status_code
+
+        response.headers["X-Request-ID"] = request_id
+
+        return response
+
+    finally:
+        duration_ms = round(
+            (perf_counter() - start_time) * 1000,
+            2,
+        )
+
+        logger.info(
+            json.dumps(
+                {
+                    "event": "http_request_completed",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": status_code,
+                    "duration_ms": duration_ms,
+                }
+            )
+        )
 
 
 @app.get("/health")

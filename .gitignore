@@ -38,3 +38,4 @@ temp/
 # Large or private raw datasets
 data/raw/
 data/creditcard.csv
+/data/docker_smoke_test.csv

@@ -89,6 +89,42 @@ docker compose down
 
 See `/docs` for the current request schema and interactive examples.
 
+
+### Phase 2 — Reliability and Security
+
+Phase 2 introduces improvements to the FastAPI backend:
+
+- Safe handling of unexpected model prediction failures.
+- Protection against exposing internal exception messages.
+- Structured HTTP request logging.
+- Unique request identifiers using X-Request-ID.
+- API key authentication for POST /predict.
+- HTTP 401 responses for missing or invalid API keys.
+- HTTP 503 when authentication is not configured.
+- Secure API integration with the Streamlit dashboard.
+- Environment-variable configuration for Docker Compose.
+- 21 automated tests passing.
+
+#### API Key Configuration
+
+Create a private `.env` file in the project root:
+
+```dotenv
+FRAUD_API_KEY=your-generated-private-key
+```
+
+Generate a secure key using Python:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Keep the `.env` file private. Never commit API keys to GitHub.
+
+The Streamlit dashboard sends the API key to FastAPI through the `X-API-Key` request header.
+
+This authentication mechanism is intended for educational demonstration and does not replace production-grade access controls.
+
 ## Architecture
 
 ```mermaid

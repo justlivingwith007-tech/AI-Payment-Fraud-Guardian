@@ -1,12 +1,15 @@
 """HTTP interface to the saved fraud model."""
 
+import hmac
 import json
 import logging
 import math
+import os
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.security import APIKeyHeader
 
 from api.schemas import PredictionResponse, Transaction
 from src.predict import load_model, predict_transaction
@@ -99,7 +102,35 @@ def ready():
     }
 
 
-@app.post("/predict", response_model=PredictionResponse)
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False,
+)
+
+
+def require_api_key(
+    provided_key: str | None = Depends(api_key_header),
+) -> None:
+    configured_key = os.getenv("FRAUD_API_KEY")
+
+    if not configured_key:
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication is not configured",
+        )
+
+    if not provided_key or not hmac.compare_digest(provided_key, configured_key):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing API key",
+        )
+
+
+@app.post(
+    "/predict",
+    response_model=PredictionResponse,
+    dependencies=[Depends(require_api_key)],
+)
 def predict(transaction: Transaction):
     try:
         return predict_transaction(transaction.model_dump())

@@ -23,18 +23,15 @@ st.info(
     "the Class label is not sent to the API."
 )
 
-
 # 2. API configuration
+api_url = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 
-api_url = st.text_input(
-    "FastAPI base URL",
-    os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
-)
+api_key = os.getenv("FRAUD_API_KEY")
 
+st.caption(f"API endpoint: {api_url}")
 
 # 3. CSV file upload
 file = st.file_uploader("Upload CSV with at least one transaction", type=["csv"])
-
 
 # 4. Process uploaded CSV
 if file is not None:
@@ -55,19 +52,30 @@ if file is not None:
 
             # Select transaction row
             index = st.number_input(
-                "Row index to score", min_value=0, max_value=len(data) - 1, value=0
+                "Row index to score",
+                min_value=0,
+                max_value=len(data) - 1,
+                value=0,
             )
 
             # 5. Predict fraud risk
             if st.button("Predict fraud risk", type="primary"):
+                if not api_key:
+                    st.error("API authentication is not configured.")
+                    st.stop()
+
                 payload = data.iloc[int(index)][FEATURES].to_dict()
 
                 response = requests.post(
-                    f"{api_url.rstrip('/')}/predict", json=payload, timeout=20
+                    f"{api_url}/predict",
+                    json=payload,
+                    headers={"X-API-Key": api_key},
+                    timeout=20,
+                    allow_redirects=False,
                 )
 
                 # 6. Display prediction result
-                if response.ok:
+                if response.status_code == 200:
                     result = response.json()
 
                     st.metric("Fraud probability", f"{result['fraud_probability']:.2%}")
@@ -94,7 +102,7 @@ if file is not None:
                         )
 
                 else:
-                    st.error(f"API returned {response.status_code}: {response.text}")
+                    st.error(f"API request failed (HTTP {response.status_code}).")
 
-    except (pd.errors.ParserError, ValueError, requests.RequestException) as exc:
-        st.error(f"Unable to process request: {exc}")
+    except (pd.errors.ParserError, ValueError, requests.RequestException):
+        st.error("Unable to process request.")

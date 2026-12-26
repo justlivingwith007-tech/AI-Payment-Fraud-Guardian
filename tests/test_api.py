@@ -6,7 +6,10 @@ from fastapi.testclient import TestClient
 from api.main import app
 from src.preprocess import FEATURES
 
-client = TestClient(app)
+client = TestClient(
+    app,
+    headers={"X-API-Key": "test-only-api-key"},
+)
 
 
 def test_health():
@@ -196,3 +199,77 @@ def test_request_logging_does_not_expose_sensitive_data(caplog):
     assert events
     assert events[-1]["status_code"] == 422
     assert events[-1]["path"] == "/predict"
+
+
+def test_predict_rejects_missing_api_key(monkeypatch):
+    monkeypatch.setenv(
+        "FRAUD_API_KEY",
+        "unit-test-secret-key",
+    )
+
+    def should_not_predict(features):
+        raise AssertionError("Unauthorised request reached the model")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/predict",
+        json=payload,
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == ("Invalid or missing API key")
+
+
+def test_predict_rejects_invalid_api_key(monkeypatch):
+    monkeypatch.setenv(
+        "FRAUD_API_KEY",
+        "unit-test-secret-key",
+    )
+
+    def should_not_predict(features):
+        raise AssertionError("Unauthorised request reached the model")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/predict",
+        json=payload,
+        headers={"X-API-Key": "incorrect-key"},
+    )
+
+    assert response.status_code == 401
+    assert "unit-test-secret-key" not in response.text
+
+
+def test_predict_rejects_unconfigured_api_key(monkeypatch):
+    monkeypatch.delenv("FRAUD_API_KEY", raising=False)
+
+    def should_not_predict(features):
+        raise AssertionError("Prediction must not run")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == ("API authentication is not configured")

@@ -7,7 +7,10 @@ from sklearn.dummy import DummyClassifier
 from api.main import app
 from src.preprocess import FEATURES
 
-client = TestClient(app)
+client = TestClient(
+    app,
+    headers={"X-API-Key": "test-only-api-key"},
+)
 
 
 def test_real_prediction_pipeline(monkeypatch):

@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.lock
-          python -m pip install ruff
+          python -m pip install ruff httpx2
           python -m pip check
 
       - name: Check linting
@@ -42,7 +42,9 @@ jobs:
         run: python -m pytest -q
 
       - name: Validate Docker Compose
-        run: docker compose config -q
+        env:
+          FRAUD_API_KEY: ci-only-placeholder-not-a-real-secret
+        run: docker compose config --quiet
 
       - name: Build Docker image
         run: docker build -t fraud-guardian:ci .

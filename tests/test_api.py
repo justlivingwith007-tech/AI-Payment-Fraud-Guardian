@@ -1,9 +1,15 @@
+import json
+import logging
+
 from fastapi.testclient import TestClient
 
 from api.main import app
 from src.preprocess import FEATURES
 
-client = TestClient(app)
+client = TestClient(
+    app,
+    headers={"X-API-Key": "test-only-api-key"},
+)
 
 
 def test_health():
@@ -93,3 +99,177 @@ def test_ready_with_invalid_artifact(monkeypatch):
     response = client.get("/ready")
 
     assert response.status_code == 503
+
+
+def test_unexpected_prediction_failure(monkeypatch, caplog):
+    """Unexpected model failures must return a safe error."""
+
+    secret = "PRIVATE_TRANSACTION_REFERENCE_XYZ"
+
+    def failing_prediction(features):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        failing_prediction,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Prediction could not be completed"
+
+    assert secret not in response.text
+    assert secret not in caplog.text
+    assert "RuntimeError" in caplog.text
+
+
+def test_prediction_value_error_does_not_leak_details(monkeypatch, caplog):
+    secret = "PRIVATE_INTERNAL_MODEL_INFORMATION"
+
+    def failing_prediction(features):
+        raise ValueError(secret)
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        failing_prediction,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == ("Prediction could not be completed")
+    assert secret not in response.text
+    assert secret not in caplog.text
+    assert "ValueError" in caplog.text
+
+
+def test_request_has_id_and_structured_log(caplog):
+    with caplog.at_level(logging.INFO, logger="api.main"):
+        response = client.get("/health")
+
+    assert response.status_code == 200
+
+    request_id = response.headers["X-Request-ID"]
+    assert len(request_id) == 32
+
+    events = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "api.main" and record.getMessage().startswith("{")
+    ]
+
+    assert events, "Expected a structured request log"
+
+    event = events[-1]
+
+    assert event["event"] == "http_request_completed"
+    assert event["request_id"] == request_id
+    assert event["method"] == "GET"
+    assert event["path"] == "/health"
+    assert event["status_code"] == 200
+    assert event["duration_ms"] >= 0
+
+
+def test_request_logging_does_not_expose_sensitive_data(caplog):
+    secret_body = "PRIVATE_PAYMENT_INFORMATION_123"
+    secret_query = "PRIVATE_QUERY_TOKEN_456"
+
+    with caplog.at_level(logging.INFO, logger="api.main"):
+        response = client.post(
+            f"/predict?token={secret_query}",
+            json={"Amount": secret_body},
+        )
+
+    assert response.status_code == 422
+
+    assert secret_body not in caplog.text
+    assert secret_query not in caplog.text
+
+    events = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "api.main" and record.getMessage().startswith("{")
+    ]
+
+    assert events
+    assert events[-1]["status_code"] == 422
+    assert events[-1]["path"] == "/predict"
+
+
+def test_predict_rejects_missing_api_key(monkeypatch):
+    monkeypatch.setenv(
+        "FRAUD_API_KEY",
+        "unit-test-secret-key",
+    )
+
+    def should_not_predict(features):
+        raise AssertionError("Unauthorised request reached the model")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/predict",
+        json=payload,
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == ("Invalid or missing API key")
+
+
+def test_predict_rejects_invalid_api_key(monkeypatch):
+    monkeypatch.setenv(
+        "FRAUD_API_KEY",
+        "unit-test-secret-key",
+    )
+
+    def should_not_predict(features):
+        raise AssertionError("Unauthorised request reached the model")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/predict",
+        json=payload,
+        headers={"X-API-Key": "incorrect-key"},
+    )
+
+    assert response.status_code == 401
+    assert "unit-test-secret-key" not in response.text
+
+
+def test_predict_rejects_unconfigured_api_key(monkeypatch):
+    monkeypatch.delenv("FRAUD_API_KEY", raising=False)
+
+    def should_not_predict(features):
+        raise AssertionError("Prediction must not run")
+
+    monkeypatch.setattr(
+        "api.main.predict_transaction",
+        should_not_predict,
+    )
+
+    payload = {feature: 0.0 for feature in FEATURES}
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == ("API authentication is not configured")
